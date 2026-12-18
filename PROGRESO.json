@@ -1,0 +1,102 @@
+{
+  "proyecto": "Sena Copiloto",
+  "descripcion": "App Android: asistente de voz con varias IA para el intercomunicador Sena SF2 y avisos de pedidos de Uber por el casco.",
+  "fecha": "2026-12-18",
+  "repositorio": {
+    "url": "https://github.com/orlandoraymundo1941/sena-copiloto",
+    "rama": "main",
+    "visibilidad": "publico",
+    "ultimo_commit": "275f821",
+    "clonar": "git clone https://github.com/orlandoraymundo1941/sena-copiloto.git"
+  },
+  "decisiones": {
+    "plataforma": "Android (iPhone no permite leer ni tocar otras apps)",
+    "firmware_sena": "No se modifica. El SF2 se usa como manos libres Bluetooth estandar (HFP/SCO); el boton de telefono envia AT+BVRA y Android abre la app como asistente (VOICE_COMMAND).",
+    "uber": "Anunciar la oferta en el casco y aceptar solo si el usuario dice 'acepta'. El toque se hace con el servicio de accesibilidad. No hay modo automatico ni medidas para esconderse de Uber.",
+    "alexa": "Sin API publica sencilla: 'Alexa, ...' abre la app de Alexa.",
+    "pixel_watch": "Segunda etapa, sin codigo todavia."
+  },
+  "configuracion_tecnica": {
+    "lenguaje": "Kotlin",
+    "minSdk": 29,
+    "targetSdk": 35,
+    "android_gradle_plugin": "8.7.3",
+    "kotlin": "2.1.0",
+    "paquete": "com.copiloto.sena",
+    "dependencias": [
+      "androidx.core:core-ktx:1.15.0",
+      "androidx.activity:activity-ktx:1.9.3",
+      "androidx.lifecycle:lifecycle-runtime-ktx:2.8.7",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
+      "com.squareup.okhttp3:okhttp:4.12.0"
+    ],
+    "modelos_por_defecto": {
+      "claude": "claude-haiku-5-5",
+      "chatgpt": "gpt-5-mini",
+      "gemini": "gemini-2.5-flash",
+      "nota": "Se cambian desde la app; revisar que sigan vigentes."
+    },
+    "idioma_voz_por_defecto": "es-MX"
+  },
+  "hecho": [
+    {
+      "tarea": "Asistente de voz: boton del casco -> pitido -> escucha -> IA -> respuesta hablada en el casco",
+      "archivos": ["VoiceCommandActivity.kt", "VoiceIO.kt", "BluetoothAudio.kt"]
+    },
+    {
+      "tarea": "Enrutado por nombre (Claude / ChatGPT / Gemini / Alexa), con variantes que el reconocedor confunde ('cloud', 'geminis', 'chat yipiti') y memoria de 8 turnos que se reinicia tras 5 minutos",
+      "archivos": ["ai/AiRouter.kt"]
+    },
+    {
+      "tarea": "Clientes de API: Anthropic Messages, OpenAI Chat Completions, Gemini generateContent",
+      "archivos": ["ai/AiClients.kt"]
+    },
+    {
+      "tarea": "Pedidos de Uber: lee la oferta en pantalla (pago, km, minutos, restaurante), la anuncia, escucha 'acepta'/'no' y toca o desliza el boton Aceptar",
+      "archivos": ["uber/UberOfferService.kt", "uber/OfferParser.kt", "res/xml/uber_accessibility.xml"]
+    },
+    {
+      "tarea": "Servicio en primer plano con tipo microfono, necesario para escuchar con Uber en pantalla",
+      "archivos": ["CascoService.kt"]
+    },
+    {
+      "tarea": "Pantalla de ajustes: claves de API, modelos, idioma, IA por defecto, modo repartidor, permisos",
+      "archivos": ["MainActivity.kt", "Settings.kt"]
+    },
+    {
+      "tarea": "README en espanol: analisis del SF2, captura HCI con Wireshark, instalacion, uso, riesgos de Uber, plan del Pixel Watch",
+      "archivos": ["README.md"]
+    },
+    {
+      "tarea": "Subido a GitHub en main"
+    }
+  ],
+  "verificacion": {
+    "compila": "Si, pero contra las clases de Android de Robolectric y stubs de AndroidX, porque el entorno en la nube no podia descargar el SDK ni AndroidX. Falta un build real en Android Studio.",
+    "probado_con_ejemplos": [
+      "OfferParser con una oferta de ejemplo -> 'Pedido nuevo. Pagan $65.40. 4.2 kilometros. 18 minutos. Tacos El Guero.'",
+      "OfferParser con pantalla sin oferta -> null",
+      "AiRouter: 'Cloud, ...' -> Claude; 'Geminis ...' -> Gemini; 'Chat GPT: ...' -> ChatGPT; 'Alexa ...' -> Alexa"
+    ],
+    "no_probado": [
+      "Build completo con el SDK de Android",
+      "En un telefono real con el Sena SF2",
+      "Con la app Uber Driver real",
+      "Llamadas reales a las APIs con claves"
+    ]
+  },
+  "siguientes_pasos": [
+    "Clonar el repo y abrirlo en Android Studio (genera el Gradle wrapper si lo pide).",
+    "Compilar e instalar en el telefono; corregir lo que falle en el build real.",
+    "Dar permisos, pegar claves de API y probar 'Probar el asistente ahora'.",
+    "Conectar el SF2 y confirmar que el boton de telefono abre la app (si no, borrar los valores predeterminados de Google). Si hace falta, capturar el log HCI con Wireshark para ver que boton envia AT+BVRA.",
+    "Ajustar el retraso de apertura del audio del casco (delay(500) en BluetoothAudio.kt) si se corta el inicio de la voz.",
+    "Con Uber: filtrar Logcat por 'UberOffer', ver los textos reales de la oferta y ajustar ACCEPT_WORDS y las expresiones de OfferParser.",
+    "Etapa 2: modulo Wear OS para Pixel Watch con Wearable Data Layer API (MessageClient)."
+  ],
+  "riesgos": [
+    "Uber prohibe apps de terceros que interactuen con la app de conductor y ha desactivado cuentas; la forma del toque no evita la deteccion.",
+    "Uber cambia su pantalla seguido: la deteccion de ofertas puede necesitar ajustes.",
+    "Las claves de API se guardan en SharedPreferences sin cifrar en el telefono."
+  ]
+}
