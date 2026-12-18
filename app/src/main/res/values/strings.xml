@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sena Copiloto</string>
+    <string name="uber_service_label">Sena Copiloto: pedidos Uber</string>
+    <string name="uber_service_desc">Lee las ofertas de pedidos de la app Uber Driver, te las anuncia en el casco y, solo si dices \"acepta\", toca el botón Aceptar por ti.</string>
+</resources>
